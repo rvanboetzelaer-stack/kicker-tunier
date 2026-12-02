@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ersetze DEINE_ADMIN_UID durch die UID deines Organisator-Kontos (README, Schritt 5).
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'DEINE_ADMIN_UID';
+    }
+
+    function validEntry() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['type', 'name', 'partner', 'teamName', 'ts'])
+        && d.type in ['team', 'solo']
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 30
+        && d.get('partner', 'x') is string && d.get('partner', 'x').size() <= 30
+        && d.get('teamName', 'x') is string && d.get('teamName', 'x').size() <= 30
+        && d.ts is number;
+    }
+
+    // Einstellungen (Datum, Zeiten, Maximalzahl): alle lesen, nur der Organisator ändert.
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Anmeldungen: alle lesen, jeder legt und ändert nur seine eigene,
+    // der Organisator darf alle ändern und löschen.
+    match /entries/{id} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && (request.auth.uid == id || isAdmin())
+        && validEntry();
+      allow delete: if request.auth != null
+        && (request.auth.uid == id || isAdmin());
+    }
+  }
+}

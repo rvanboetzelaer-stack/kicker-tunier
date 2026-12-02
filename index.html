@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kicker-Turnier</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+html{color-scheme:light}
+body{margin:0}
+/* Layout: dunkles Scoreboard-Band oben mit Mittellinie, darunter eine ruhige Spalte: Anmelden, Teams, Spielplan, Einstellungen (nur Organisator). */
+:root{
+  --bg:#f2f4ef; --surface:#ffffff; --fg:#16201a; --muted:#56645a; --line:#d3dad0;
+  --felt:#1e6b40; --on-felt:#ffffff; --felt-deep:#12432a; --chalk:#eef3ea;
+  --ball:#b8400b; --ball-bg:#fbe6d6; --ok-bg:#e1f0e5; --danger:#b42318;
+  --font-d:'Barlow Condensed','Arial Narrow',Arial,sans-serif;
+  --font-b:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1511; --surface:#16201a; --fg:#e6eee8; --muted:#98a89c; --line:#27342b;
+    --felt:#3aa86b; --on-felt:#07150d; --felt-deep:#0a2417; --chalk:#e6eee8;
+    --ball:#ff9a62; --ball-bg:#3a2316; --ok-bg:#1b2e22; --danger:#ff8a7a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1511; --surface:#16201a; --fg:#e6eee8; --muted:#98a89c; --line:#27342b;
+  --felt:#3aa86b; --on-felt:#07150d; --felt-deep:#0a2417; --chalk:#e6eee8;
+  --ball:#ff9a62; --ball-bg:#3a2316; --ok-bg:#1b2e22; --danger:#ff8a7a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:16px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.head{background:var(--felt-deep);color:var(--chalk);
+  background-image:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.1) calc(50% - 1px),rgba(255,255,255,.1) calc(50% + 1px),transparent calc(50% + 1px))}
+header.head .wrap{padding-block:28px 22px}
+.kicker-label{font-family:var(--font-d);text-transform:uppercase;letter-spacing:.14em;font-size:14px;font-weight:600;opacity:.75;margin:0 0 4px}
+h1{font-family:var(--font-d);font-weight:700;font-size:clamp(44px,12vw,68px);line-height:.95;margin:0;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:22px 0 0;padding:0;list-style:none}
+.stats li{border:1px solid rgba(255,255,255,.22);border-radius:6px;padding:8px 10px;min-width:0}
+.stats b{display:block;font-family:var(--font-d);font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums;font-weight:700}
+.stats span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+main.wrap{padding-block:8px 56px}
+section{padding-top:32px}
+h2{font-family:var(--font-d);font-size:28px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin:0 0 12px;line-height:1.1}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.note{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:12px 14px;margin:0 0 12px}
+.note.warn{background:var(--ball-bg);border-color:transparent}
+.tabs{display:flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;min-width:0;font:inherit;font-weight:600;color:var(--muted);background:transparent;border:0;border-radius:5px;padding:9px 8px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--felt);color:var(--on-felt)}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
+input[type=text],input[type=password],input[type=number],input[type=time],input[type=date]{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.field{margin-bottom:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;padding:10px 18px;border:1px solid var(--felt);background:var(--felt);color:var(--on-felt)}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.msg{min-height:1.4em;margin:10px 0 0;font-size:14px;color:var(--danger)}
+.teams{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.team{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.team.me{background:var(--ok-bg);border-color:transparent}
+.team h3{font-family:var(--font-d);font-size:22px;margin:0;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.team .who{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:4px;padding:2px 7px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tag.ball{background:var(--ball-bg);color:var(--ball);border-color:transparent}
+.tag.me{background:var(--felt);color:var(--on-felt);border-color:transparent}
+.admin-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sched{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.match{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:12px;padding:12px 14px;border-top:1px solid var(--line);align-items:center}
+.match:first-child{border-top:0}
+.match.me{background:var(--ok-bg)}
+.time b{display:block;font-family:var(--font-d);font-size:26px;line-height:1;font-variant-numeric:tabular-nums;font-weight:700}
+.time span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.vs{min-width:0;overflow-wrap:anywhere}
+.vs .sep{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vs .t{font-weight:600}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted);background:transparent}
+.checkline{display:flex;gap:10px;align-items:center;margin:4px 0 14px}
+.checkline input{width:20px;height:20px;accent-color:var(--felt)}
+.checkline label{margin:0}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="head"><div class="wrap">
+  <p class="kicker-label" id="hd-date">Mittwoch, 9. Dezember 2026 · ab 18:00 Uhr</p>
+  <h1>Kicker-Turnier</h1>
+  <ul class="stats" aria-label="Überblick">
+    <li><b id="st-teams">0</b><span>Teams</span></li>
+    <li><b id="st-people">0</b><span>Personen</span></li>
+    <li><b id="st-games">0</b><span>Spiele</span></li>
+    <li><b id="st-dur">–</b><span>Dauer</span></li>
+  </ul>
+</div></header>
+
+<main class="wrap">
+  <section id="sec-reg">
+    <h2>Anmelden</h2>
+    <p class="muted" id="rules-line"></p>
+    <div id="reg-note" class="note" hidden></div>
+    <div id="mine" class="panel" hidden></div>
+    <form id="reg-form" class="panel" novalidate hidden>
+      <div class="tabs" role="group" aria-label="Anmeldeart">
+        <button type="button" id="tab-team" aria-pressed="true">Zu zweit</button>
+        <button type="button" id="tab-solo" aria-pressed="false">Allein</button>
+      </div>
+      <p class="small" id="cap-line" style="font-weight:600;margin:0 0 4px"></p>
+      <p class="muted small" id="mode-hint"></p>
+      <div class="field"><label for="f-name">Dein Name</label><input type="text" id="f-name" maxlength="30" autocomplete="off"></div>
+      <div id="team-fields">
+        <div class="row2">
+          <div class="field"><label for="f-partner">Name deines Partners</label><input type="text" id="f-partner" maxlength="30" autocomplete="off"></div>
+          <div class="field"><label for="f-team">Teamname (optional)</label><input type="text" id="f-team" maxlength="30" autocomplete="off"></div>
+        </div>
+      </div>
+      <button class="btn" type="submit" id="f-submit">Team anmelden</button>
+      <p class="msg" id="f-msg" role="status"></p>
+    </form>
+  </section>
+
+  <section>
+    <h2>Teams</h2>
+    <ul class="teams" id="teams"></ul>
+  </section>
+
+  <section>
+    <h2>Spielplan</h2>
+    <p class="muted" id="sched-intro"></p>
+    <ol class="sched" id="sched"></ol>
+  </section>
+
+  <section id="admin" hidden>
+    <h2>Einstellungen</h2>
+    <div class="panel">
+      <p class="small muted">Nur für dich als Organisator sichtbar. Änderungen gelten sofort für alle.</p>
+      <div class="row2">
+        <div class="field"><label for="s-start">Erstes Spiel um</label><input type="time" id="s-start"></div>
+        <div class="field"><label for="s-half">Minuten pro Halbzeit</label><input type="number" id="s-half" min="1" max="10" step="1"></div>
+        <div class="field"><label for="s-pause">Minuten Wechsel zwischen Spielen</label><input type="number" id="s-pause" min="0" max="10" step="1"></div>
+        <div class="field"><label for="s-date">Datum</label><input type="date" id="s-date"></div>
+        <div class="field"><label for="s-max">Maximale Teilnehmerzahl (0 = unbegrenzt)</label><input type="number" id="s-max" min="0" max="500" step="1"></div>
+      </div>
+      <div class="checkline"><input type="checkbox" id="s-closed"><label for="s-closed">Anmeldung geschlossen</label></div>
+      <div class="admin-row">
+        <button class="btn ghost small" type="button" id="s-shuffle">Einzelanmeldungen neu mischen</button>
+        <button class="btn ghost small" type="button" id="s-order">Nach Anmeldereihenfolge paaren</button>
+      </div>
+      <p class="msg" id="s-msg" role="status"></p>
+    </div>
+  </section>
+</main>
+<footer class="wrap" style="padding-block:0 40px">
+  <button class="btn ghost small" type="button" id="adm-toggle">Organisator-Login</button>
+  <button class="btn ghost small" type="button" id="adm-out" hidden>Abmelden</button>
+  <form id="adm-form" class="panel" style="margin-top:12px" hidden novalidate>
+    <div class="row2">
+      <div class="field"><label for="adm-mail">E-Mail</label><input type="text" id="adm-mail" autocomplete="username"></div>
+      <div class="field"><label for="adm-pw">Passwort</label><input type="password" id="adm-pw" autocomplete="current-password"></div>
+    </div>
+    <button class="btn" type="submit">Anmelden</button>
+    <p class="msg" id="adm-msg" role="status"></p>
+  </form>
+</footer>
+
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  var DEFAULTS={date:'2026-12-09',start:'18:00',half:2,pause:1,closed:false,seed:0,max:0};
+  var db=null,user=null,uid=null,isAdmin=false,canWrite=null,identityDone=false;
+  var notConfigured=false,entries=[],settings=Object.assign({},DEFAULTS),loaded=false,loadError=false,mode='team';
+
+  function $(s){return document.querySelector(s)}
+  function h(tag,props){
+    var e=document.createElement(tag);props=props||{};
+    Object.keys(props).forEach(function(k){
+      var v=props[k];
+      if(k==='class')e.className=v;
+      else if(k.indexOf('on')===0)e.addEventListener(k.slice(2),v);
+      else if(v===true)e.setAttribute(k,'');
+      else if(v!==false&&v!=null)e.setAttribute(k,v);
+    });
+    for(var i=2;i<arguments.length;i++){
+      var kids=[].concat(arguments[i]);
+      for(var j=0;j<kids.length;j++){var c=kids[j];if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}
+    }
+    return e;
+  }
+  function clean(v){return String(v||'').replace(/\s+/g,' ').trim().slice(0,30)}
+
+  /* ---------- Teams und Spielplan ---------- */
+  function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+  function shuffle(arr,seed){var a=arr.slice(),r=rng(seed);for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+  function computeTeams(){
+    var sorted=entries.slice().sort(function(a,b){return((a.ts||0)-(b.ts||0))||a.id.localeCompare(b.id)});
+    var fixed=sorted.filter(function(e){return e.type==='team'}).map(function(e){
+      return{key:e.id,name:e.teamName||(e.name+' & '+e.partner),players:[e.name,e.partner],uids:[e.id],src:[{id:e.id,label:'Team entfernen'}],auto:false};
+    });
+    var solos=sorted.filter(function(e){return e.type==='solo'});
+    if(settings.seed)solos=shuffle(solos,settings.seed);
+    var auto=[];
+    for(var i=0;i+1<solos.length;i+=2){
+      var a=solos[i],b=solos[i+1];
+      auto.push({key:a.id+'+'+b.id,name:a.name+' & '+b.name,players:[a.name,b.name],uids:[a.id,b.id],src:[{id:a.id,label:a.name+' entfernen'},{id:b.id,label:b.name+' entfernen'}],auto:true});
+    }
+    var waiting=solos.length%2?solos[solos.length-1]:null;
+    return{teams:fixed.concat(auto),waiting:waiting};
+  }
+
+  function roundRobin(keys){
+    var t=keys.slice();if(t.length%2)t.push(null);
+    var n=t.length,out=[];
+    for(var r=0;r<n-1;r++){
+      for(var i=0;i<n/2;i++){var a=t[i],b=t[n-1-i];if(a&&b)out.push([a,b])}
+      t.splice(1,0,t.pop());
+    }
+    return out;
+  }
+  function fmt(min){min=((min%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')}
+  function dur(min){var hh=Math.floor(min/60),mm=min%60;return hh?(hh+' Std'+(mm?' '+mm+' Min':'')):(mm+' Min')}
+  function num(v,lo,hi,d){v=Number(v);if(!isFinite(v))return d;return Math.min(hi,Math.max(lo,Math.round(v)))}
+  function dateLabel(){var p=settings.date.split('-').map(Number);try{return new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(p[0],p[1]-1,p[2])))}catch(e){return settings.date}}
+  function capLeft(){if(!settings.max)return Infinity;var p=entries.reduce(function(s,e){return s+(e.type==='team'?2:1)},0);return settings.max-p}
+
+  /* ---------- Rendern ---------- */
+  function render(){renderStats();renderReg();renderTeams();renderSchedule();renderAdmin()}
+
+  function renderStats(){
+    var c=computeTeams(),n=c.teams.length,games=n*(n-1)/2,slot=2*settings.half+settings.pause;
+    var people=entries.reduce(function(s,e){return s+(e.type==='team'?2:1)},0);
+    $('#st-teams').textContent=n;$('#st-people').textContent=settings.max?people+'/'+settings.max:people;$('#st-games').textContent=games;
+    $('#hd-date').replaceChildren(h('span',{style:'white-space:nowrap'},dateLabel()),' · ',h('span',{style:'white-space:nowrap'},'ab '+settings.start+' Uhr'));
+    $('#st-dur').textContent=games?dur(games*slot-settings.pause):'–';
+    $('#rules-line').textContent='Gespielt wird auf Zeit: 2 Halbzeiten à '+settings.half+' Minuten, nach der ersten Halbzeit Seitenwechsel. Anmeldung zu zweit oder allein, wer allein kommt, bekommt automatisch einen Partner.';
+  }
+
+  function setNote(text,warn){var n=$('#reg-note');if(!text){n.hidden=true;return}n.hidden=false;n.className='note'+(warn?' warn':'');n.textContent=text}
+
+  function renderReg(){
+    var form=$('#reg-form'),mine=$('#mine'),me=uid?entries.find(function(e){return e.id===uid}):null;
+    form.hidden=true;mine.hidden=true;setNote('');
+    if(notConfigured){setNote('Die Seite ist noch nicht mit Firebase verbunden. Die Schritte stehen in der README.',true);return}
+    if(loadError||(!db&&identityDone)){setNote('Die Anmeldungen können gerade nicht geladen werden. Bitte öffne die Seite später noch einmal.',true);return}
+    if(!loaded||!identityDone)return;
+    if(!uid){setNote('Die Anmeldung konnte nicht gestartet werden. Bitte lade die Seite neu.',true);return}
+    if(me){
+      var c=computeTeams(),team=c.teams.find(function(t){return t.uids.indexOf(uid)>=0}),line;
+      if(me.type==='team')line='Ihr seid angemeldet: '+me.name+' & '+me.partner+(me.teamName?' („'+me.teamName+'“)':'')+'.';
+      else if(team)line='Du bist angemeldet. Dein Team: '+team.players.join(' & ')+'.';
+      else line='Du bist angemeldet. Dein Partner wird zugelost, sobald sich eine weitere Person allein anmeldet.';
+      mine.hidden=false;mine.replaceChildren(
+        h('p',{},h('b',{},line)),
+        h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(uid,this)}},'Abmelden')
+      );
+      return;
+    }
+    if(canWrite===false){setNote('Du kannst dich gerade nicht eintragen. Bitte lade die Seite neu.',true);return}
+    if(settings.closed){setNote('Die Anmeldung ist geschlossen.');return}
+    var left=capLeft();
+    if(left<=0){setNote('Das Turnier ist voll, alle '+settings.max+' Plätze sind vergeben.');return}
+    $('#cap-line').textContent=isFinite(left)?'Noch '+left+' von '+settings.max+' Plätzen frei.':'';
+    form.hidden=false;
+  }
+
+  function renderTeams(){
+    var list=$('#teams'),c=computeTeams();list.replaceChildren();
+    if(loadError){list.append(h('li',{class:'empty'},'Die Teams können gerade nicht geladen werden.'));return}
+    if(!loaded){list.append(h('li',{class:'empty'},'Teams werden geladen …'));return}
+    if(!c.teams.length&&!c.waiting){list.append(h('li',{class:'empty'},'Noch keine Anmeldungen. Du kannst das erste Team sein.'));return}
+    c.teams.forEach(function(t){
+      var mineT=uid&&t.uids.indexOf(uid)>=0;
+      list.append(h('li',{class:'team'+(mineT?' me':'')},
+        h('h3',{},t.name),
+        t.name!==t.players.join(' & ')?h('div',{class:'who'},t.players.join(' & ')):null,
+        h('div',{class:'tags'},t.auto?h('span',{class:'tag'},'automatisch zugelost'):h('span',{class:'tag'},'als Team angemeldet'),mineT?h('span',{class:'tag me'},'dein Team'):null),
+        isAdmin?h('div',{class:'admin-row'},t.src.map(function(s){return h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(s.id,this)}},s.label)})):null
+      ));
+    });
+    if(c.waiting){
+      var w=c.waiting,isMe=w.id===uid;
+      list.append(h('li',{class:'team'+(isMe?' me':'')},
+        h('h3',{},w.name),
+        h('div',{class:'tags'},h('span',{class:'tag ball'},'wartet auf Partner'),isMe?h('span',{class:'tag me'},'du'):null),
+        isAdmin?h('div',{class:'admin-row'},h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(w.id,this)}},w.name+' entfernen')):null
+      ));
+    }
+  }
+
+  function renderSchedule(){
+    var box=$('#sched'),intro=$('#sched-intro'),c=computeTeams(),n=c.teams.length;
+    box.replaceChildren();
+    var slot=2*settings.half+settings.pause;
+    intro.textContent='Jeder spielt gegen jeden. Ein Spiel dauert '+(2*settings.half)+' Minuten ('+settings.half+' + '+settings.half+'), danach '+settings.pause+' '+(settings.pause===1?'Minute':'Minuten')+' Wechsel bis zum nächsten Anpfiff.'+(settings.closed?'':' Der Plan ist vorläufig, bis die Anmeldung geschlossen ist.');
+    if(n<2){box.append(h('li',{class:'empty',style:'border:0'},'Der Spielplan erscheint, sobald mindestens zwei Teams angemeldet sind.'));return}
+    var byKey={};c.teams.forEach(function(t){byKey[t.key]=t});
+    var ms=roundRobin(c.teams.map(function(t){return t.key})),parts=settings.start.split(':'),start=(Number(parts[0])||0)*60+(Number(parts[1])||0);
+    box.append.apply(box,ms.map(function(m,i){
+      var a=byKey[m[0]],b=byKey[m[1]],t0=start+i*slot;
+      var mineM=uid&&(a.uids.indexOf(uid)>=0||b.uids.indexOf(uid)>=0);
+      return h('li',{class:'match'+(mineM?' me':'')},
+        h('div',{class:'time'},h('b',{},fmt(t0)),h('span',{},'Spiel '+(i+1)+' · bis '+fmt(t0+2*settings.half))),
+        h('div',{class:'vs'},h('span',{class:'t'},a.name),h('span',{class:'sep'},'gegen'),h('span',{class:'t'},b.name))
+      );
+    }));
+  }
+
+  function renderAdmin(){
+    $('#admin').hidden=!isAdmin;
+    if(!isAdmin)return;
+    var map={'#s-start':settings.start,'#s-half':settings.half,'#s-pause':settings.pause,'#s-date':settings.date,'#s-max':settings.max};
+    Object.keys(map).forEach(function(k){var el=$(k);if(document.activeElement!==el)el.value=map[k]});
+    $('#s-closed').checked=!!settings.closed;
+  }
+
+  /* ---------- Schreiben ---------- */
+  var chain=Promise.resolve();
+  function saveSettings(patch){
+    if(!db)return;
+    var next=Object.assign({},settings,patch);
+    chain=chain.then(function(){return db.doc('settings/main').set(next)}).then(function(){$('#s-msg').textContent=''},function(){$('#s-msg').textContent='Die Einstellung konnte nicht gespeichert werden.'});
+  }
+  function withdraw(id,btn){
+    if(!db)return;if(btn)btn.disabled=true;
+    db.doc('entries/'+id).delete().catch(function(){if(btn)btn.disabled=false;setNote('Das Entfernen hat nicht geklappt. Bitte versuche es noch einmal.',true)});
+  }
+
+  /* ---------- Formular ---------- */
+  function setMode(m){
+    mode=m;
+    $('#tab-team').setAttribute('aria-pressed',m==='team');
+    $('#tab-solo').setAttribute('aria-pressed',m==='solo');
+    $('#team-fields').hidden=m!=='team';
+    $('#f-submit').textContent=m==='team'?'Team anmelden':'Allein anmelden';
+    $('#mode-hint').textContent=m==='team'?'Trage dich und deinen Partner ein.':'Du bekommst automatisch einen Partner, sobald sich eine weitere Person allein anmeldet.';
+  }
+  $('#tab-team').addEventListener('click',function(){setMode('team')});
+  $('#tab-solo').addEventListener('click',function(){setMode('solo')});
+  setMode('team');
+
+  $('#reg-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var msg=$('#f-msg'),btn=$('#f-submit');msg.textContent='';
+    if(!db||!uid){msg.textContent='Anmeldung gerade nicht möglich.';return}
+    var need=mode==='team'?2:1,spots=capLeft();
+    if(spots<need){msg.textContent=spots<=0?'Das Turnier ist voll.':'Es ist nur noch ein Platz frei. Du kannst dich allein anmelden.';return}
+    var name=clean($('#f-name').value);
+    if(!name){msg.textContent='Bitte gib deinen Namen ein.';return}
+    var data={type:mode,name:name,ts:Date.now()};
+    if(mode==='team'){
+      var partner=clean($('#f-partner').value);
+      if(!partner){msg.textContent='Bitte gib den Namen deines Partners ein.';return}
+      data.partner=partner;
+      var tn=clean($('#f-team').value);if(tn)data.teamName=tn;
+    }
+    btn.disabled=true;
+    db.doc('entries/'+uid).set(data).then(function(){$('#reg-form').reset();setMode(mode)},function(){msg.textContent='Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.'}).then(function(){btn.disabled=false});
+  });
+
+  /* ---------- Einstellungen ---------- */
+  $('#s-start').addEventListener('change',function(){if(this.value)saveSettings({start:this.value})});
+  $('#s-half').addEventListener('change',function(){saveSettings({half:num(this.value,1,10,2)})});
+  $('#s-pause').addEventListener('change',function(){saveSettings({pause:num(this.value,0,10,1)})});
+  $('#s-closed').addEventListener('change',function(){saveSettings({closed:this.checked})});
+  $('#s-date').addEventListener('change',function(){if(this.value)saveSettings({date:this.value})});
+  $('#s-max').addEventListener('change',function(){saveSettings({max:num(this.value,0,500,0)})});
+  $('#s-shuffle').addEventListener('click',function(){saveSettings({seed:1+Math.floor(Math.random()*1e9)})});
+  $('#s-order').addEventListener('click',function(){saveSettings({seed:0})});
+
+  /* ---------- Start ---------- */
+  render();
+  var cfg=window.FIREBASE_CONFIG,timer=null,subscribed=false;
+  if(!cfg||!cfg.apiKey||/^DEIN/.test(cfg.apiKey)){identityDone=true;loadError=true;notConfigured=true;render();return}
+  if(!window.firebase){identityDone=true;loadError=true;render();return}
+  timer=setTimeout(function(){if(!loaded){loadError=true;render()}},10000);
+
+  function fail(){clearTimeout(timer);identityDone=true;loadError=true;render()}
+  var fs,auth;
+  try{
+    firebase.initializeApp(cfg);
+    fs=firebase.firestore();auth=firebase.auth();
+    db={collection:function(c){return fs.collection(c)},doc:function(p){return fs.doc(p)}};
+  }catch(e){fail();return}
+
+  function subscribe(){
+    if(subscribed)return;subscribed=true;
+    db.collection('entries').onSnapshot(function(snap){
+      clearTimeout(timer);loadError=false;loaded=true;
+      entries=snap.docs.map(function(d){return Object.assign({id:d.id},d.data())});
+      render();
+    },function(){clearTimeout(timer);loadError=true;render()});
+    db.doc('settings/main').onSnapshot(function(sn){
+      var d=sn.exists?sn.data():{};
+      settings={date:typeof d.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:DEFAULTS.date,start:typeof d.start==='string'&&/^\d\d:\d\d$/.test(d.start)?d.start:DEFAULTS.start,half:num(d.half,1,10,DEFAULTS.half),pause:num(d.pause,0,10,DEFAULTS.pause),closed:!!d.closed,seed:num(d.seed,0,2147483647,0),max:num(d.max,0,500,0)};
+      render();
+    },function(){});
+  }
+
+  auth.onAuthStateChanged(function(u){
+    if(!u){auth.signInAnonymously().catch(fail);return}
+    uid=u.uid;canWrite=true;
+    isAdmin=!u.isAnonymous&&!!cfg.adminUid&&u.uid===cfg.adminUid;
+    $('#adm-toggle').hidden=isAdmin;$('#adm-out').hidden=!isAdmin;
+    if(isAdmin)$('#adm-form').hidden=true;
+    identityDone=true;
+    subscribe();
+    render();
+  });
+
+  $('#adm-toggle').addEventListener('click',function(){var f=$('#adm-form');f.hidden=!f.hidden});
+  $('#adm-out').addEventListener('click',function(){auth.signOut()});
+  $('#adm-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var m=$('#adm-msg');m.textContent='';
+    auth.signInWithEmailAndPassword($('#adm-mail').value.trim(),$('#adm-pw').value).then(function(){
+      $('#adm-pw').value='';
+    },function(){m.textContent='Anmeldung fehlgeschlagen. Bitte prüfe E-Mail und Passwort.'});
+  });
+})();
+</script>
+</body>
+</html>

@@ -185,6 +185,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
         <div class="field"><label for="add-n2">Name 2 (leer = allein)</label><input type="text" id="add-n2" maxlength="30" autocomplete="off"></div>
         <div class="field"><label for="add-tn">Teamname (optional)</label><input type="text" id="add-tn" maxlength="30" autocomplete="off"></div>
       </div>
+      <p class="small muted">Deine Organisator-UID: <code id="adm-uid" style="overflow-wrap:anywhere"></code><br>Diese UID muss in den Firebase-Regeln bei <code>isAdmin()</code> stehen, an der Stelle von <code>DEINE_ADMIN_UID</code>.</p>
       <button class="btn" type="submit" id="add-btn">Hinzufügen</button>
       <p class="msg" id="add-msg" role="status"></p>
     </form>
@@ -458,6 +459,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     $('#tour-text').textContent=bracket
       ?'Das Turnier läuft. Die Teams und der Spielplan sind festgelegt. Die Ergebnisse trägst du direkt im Spielplan ein, sobald beide Teams eines Spiels feststehen.'
       :'Das Turnier ist noch nicht gestartet. Mit „Turnier starten“ werden die '+n+' Teams festgelegt und die Anmeldung endet. Danach kannst du Ergebnisse eintragen.'+(w?' '+w.name+' wartet noch auf einen Partner und wird nicht eingeplant.':'');
+    $('#adm-uid').textContent=uid||'';
     $('#add-panel').hidden=!!bracket;
     $('#tour-start').hidden=!!bracket;
     $('#tour-start').disabled=n<2;
@@ -539,7 +541,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     btn.disabled=true;
     db.doc('entries/'+id).set(data).then(function(){
       $('#add-form').reset();msg.style.color='var(--felt)';msg.textContent=(n2?'Team':'Einzelanmeldung')+' „'+(tn||(n2?n1+' & '+n2:n1))+'“ hinzugefügt.';
-    },function(){msg.textContent='Das Hinzufügen hat nicht geklappt. Prüfe die Regeln in Firebase.'}).then(function(){btn.disabled=false});
+    },function(err){msg.textContent='Das Hinzufügen hat nicht geklappt ('+((err&&err.code)||'unbekannter Fehler')+'). Prüfe die Regeln in Firebase: Dort muss bei isAdmin() genau die UID stehen, die unten angezeigt wird.'}).then(function(){btn.disabled=false});
   });
   $('#tour-start').addEventListener('click',function(){
     var btn=this,teams=baseTeams();

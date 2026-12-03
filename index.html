@@ -176,6 +176,19 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
       </div>
       <p class="msg" id="s-msg" role="status"></p>
     </div>
+    <div id="add-panel">
+    <h2 style="margin-top:28px">Team hinzufügen</h2>
+    <form class="panel" id="add-form" novalidate>
+      <p class="small muted">Für Leute, die sich nicht selbst eintragen. Mit zwei Namen entsteht ein Team, mit einem Namen eine Einzelanmeldung, die automatisch einen Partner bekommt. Die Maximalzahl gilt hier nicht.</p>
+      <div class="row2">
+        <div class="field"><label for="add-n1">Name 1</label><input type="text" id="add-n1" maxlength="30" autocomplete="off"></div>
+        <div class="field"><label for="add-n2">Name 2 (leer = allein)</label><input type="text" id="add-n2" maxlength="30" autocomplete="off"></div>
+        <div class="field"><label for="add-tn">Teamname (optional)</label><input type="text" id="add-tn" maxlength="30" autocomplete="off"></div>
+      </div>
+      <button class="btn" type="submit" id="add-btn">Hinzufügen</button>
+      <p class="msg" id="add-msg" role="status"></p>
+    </form>
+    </div>
     <h2 style="margin-top:28px">Turnier</h2>
     <div class="panel">
       <p id="tour-text" style="margin-bottom:12px"></p>
@@ -445,6 +458,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     $('#tour-text').textContent=bracket
       ?'Das Turnier läuft. Die Teams und der Spielplan sind festgelegt. Die Ergebnisse trägst du direkt im Spielplan ein, sobald beide Teams eines Spiels feststehen.'
       :'Das Turnier ist noch nicht gestartet. Mit „Turnier starten“ werden die '+n+' Teams festgelegt und die Anmeldung endet. Danach kannst du Ergebnisse eintragen.'+(w?' '+w.name+' wartet noch auf einen Partner und wird nicht eingeplant.':'');
+    $('#add-panel').hidden=!!bracket;
     $('#tour-start').hidden=!!bracket;
     $('#tour-start').disabled=n<2;
     $('#tour-reset').hidden=!bracket;
@@ -512,6 +526,21 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
   $('#s-shuffle').addEventListener('click',function(){saveSettings({seed:1+Math.floor(Math.random()*1e9)})});
   $('#s-order').addEventListener('click',function(){saveSettings({seed:0})});
 
+  $('#add-form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var msg=$('#add-msg'),btn=$('#add-btn');msg.style.color='';msg.textContent='';
+    if(!db||!isAdmin||bracket)return;
+    var n1=clean($('#add-n1').value),n2=clean($('#add-n2').value),tn=clean($('#add-tn').value);
+    if(!n1){msg.textContent='Bitte gib mindestens Name 1 ein.';return}
+    if(!n2&&tn){msg.textContent='Ein Teamname geht nur mit zwei Namen.';return}
+    var data=n2?{type:'team',name:n1,partner:n2,ts:Date.now()}:{type:'solo',name:n1,ts:Date.now()};
+    if(tn)data.teamName=tn;
+    var id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    btn.disabled=true;
+    db.doc('entries/'+id).set(data).then(function(){
+      $('#add-form').reset();msg.style.color='var(--felt)';msg.textContent=(n2?'Team':'Einzelanmeldung')+' „'+(tn||(n2?n1+' & '+n2:n1))+'“ hinzugefügt.';
+    },function(){msg.textContent='Das Hinzufügen hat nicht geklappt. Prüfe die Regeln in Firebase.'}).then(function(){btn.disabled=false});
+  });
   $('#tour-start').addEventListener('click',function(){
     var btn=this,teams=baseTeams();
     if(!db||teams.length<2)return;

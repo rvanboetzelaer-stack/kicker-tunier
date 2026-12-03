@@ -87,6 +87,19 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
 .checkline{display:flex;gap:10px;align-items:center;margin:4px 0 14px}
 .checkline input{width:20px;height:20px;accent-color:var(--felt)}
 .checkline label{margin:0}
+.loc{margin:12px 0 0;font-size:15px}
+.loc a{color:var(--chalk);font-weight:600}
+.round{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 14px;background:var(--bg);border-top:1px solid var(--line);font-family:var(--font-d);font-size:16px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.round:first-child{border-top:0}
+.tl{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.tl .sc{font-family:var(--font-d);font-size:24px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.tl.win .t{color:var(--felt)}
+.tl.lose .t{color:var(--muted);font-weight:500}
+.ph{color:var(--muted);font-style:italic;font-weight:500!important}
+.resform{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.resform input[type=number]{width:4.4rem;text-align:center}
+.resform .dash{color:var(--muted)}
+.champ{background:var(--felt);color:var(--on-felt);border-radius:10px;padding:14px 16px;margin:0 0 12px;font-family:var(--font-d);font-size:28px;text-transform:uppercase;line-height:1.1;text-wrap:balance}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -96,6 +109,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
 <header class="head"><div class="wrap">
   <p class="kicker-label" id="hd-date">Mittwoch, 9. Dezember 2026 · ab 18:00 Uhr</p>
   <h1>Kicker-Turnier</h1>
+  <p class="loc" id="hd-loc">Ort: wird noch bekannt gegeben</p>
   <ul class="stats" aria-label="Überblick">
     <li><b id="st-teams">0</b><span>Teams</span></li>
     <li><b id="st-people">0</b><span>Personen</span></li>
@@ -137,6 +151,7 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
   <section>
     <h2>Spielplan</h2>
     <p class="muted" id="sched-intro"></p>
+    <div class="champ" id="champ" hidden></div>
     <ol class="sched" id="sched"></ol>
   </section>
 
@@ -145,18 +160,29 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     <div class="panel">
       <p class="small muted">Nur für dich als Organisator sichtbar. Änderungen gelten sofort für alle.</p>
       <div class="row2">
-        <div class="field"><label for="s-start">Erstes Spiel um</label><input type="time" id="s-start"></div>
-        <div class="field"><label for="s-half">Minuten pro Halbzeit</label><input type="number" id="s-half" min="1" max="10" step="1"></div>
-        <div class="field"><label for="s-pause">Minuten Wechsel zwischen Spielen</label><input type="number" id="s-pause" min="0" max="10" step="1"></div>
         <div class="field"><label for="s-date">Datum</label><input type="date" id="s-date"></div>
+        <div class="field"><label for="s-start">Erstes Spiel um</label><input type="time" id="s-start"></div>
+        <div class="field"><label for="s-half">Minuten pro Halbzeit in der Vorrunde</label><input type="number" id="s-half" min="1" max="10" step="1"></div>
+        <div class="field"><label for="s-halfko">Minuten pro Halbzeit ab der 2. Runde</label><input type="number" id="s-halfko" min="1" max="10" step="1"></div>
+        <div class="field"><label for="s-pause">Minuten Pause zwischen Spielen</label><input type="number" id="s-pause" min="0" max="10" step="1"></div>
         <div class="field"><label for="s-max">Maximale Teilnehmerzahl (0 = unbegrenzt)</label><input type="number" id="s-max" min="0" max="500" step="1"></div>
       </div>
+      <div class="field"><label for="s-loc">Ort (Name oder Adresse)</label><input type="text" id="s-loc" maxlength="120" autocomplete="off"></div>
+      <div class="field"><label for="s-maps">Google-Maps-Link</label><input type="text" id="s-maps" inputmode="url" autocomplete="off" placeholder="https://maps.app.goo.gl/..."><span class="small muted">In Google Maps auf „Teilen“ tippen, Link kopieren und hier einfügen.</span></div>
       <div class="checkline"><input type="checkbox" id="s-closed"><label for="s-closed">Anmeldung geschlossen</label></div>
       <div class="admin-row">
-        <button class="btn ghost small" type="button" id="s-shuffle">Einzelanmeldungen neu mischen</button>
-        <button class="btn ghost small" type="button" id="s-order">Nach Anmeldereihenfolge paaren</button>
+        <button class="btn ghost small" type="button" id="s-shuffle">Teams neu mischen</button>
+        <button class="btn ghost small" type="button" id="s-order">Nach Anmeldereihenfolge</button>
       </div>
       <p class="msg" id="s-msg" role="status"></p>
+    </div>
+    <h2 style="margin-top:28px">Turnier</h2>
+    <div class="panel">
+      <p id="tour-text" style="margin-bottom:12px"></p>
+      <div class="admin-row">
+        <button class="btn" type="button" id="tour-start">Turnier starten</button>
+        <button class="btn ghost" type="button" id="tour-reset" hidden>Turnier zurücksetzen</button>
+      </div>
     </div>
   </section>
 </main>
@@ -179,9 +205,10 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 (function(){
-  var DEFAULTS={date:'2026-12-09',start:'18:00',half:2,pause:1,closed:false,seed:0,max:0};
-  var db=null,user=null,uid=null,isAdmin=false,canWrite=null,identityDone=false;
-  var notConfigured=false,entries=[],settings=Object.assign({},DEFAULTS),loaded=false,loadError=false,mode='team';
+  var DEFAULTS={date:'2026-12-09',start:'18:00',half:3,halfKo:3,pause:1,closed:false,seed:0,max:0,location:'',mapsUrl:''};
+  var db=null,uid=null,isAdmin=false,canWrite=null,identityDone=false;
+  var notConfigured=false,entries=[],results={},bracket=null,settings=Object.assign({},DEFAULTS),loaded=false,loadError=false,mode='team';
+  var draft={},confirmReset=false;
 
   function $(s){return document.querySelector(s)}
   function h(tag,props){
@@ -200,8 +227,9 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     return e;
   }
   function clean(v){return String(v||'').replace(/\s+/g,' ').trim().slice(0,30)}
+  function clean120(v){return String(v||'').replace(/\s+/g,' ').trim().slice(0,120)}
 
-  /* ---------- Teams und Spielplan ---------- */
+  /* ---------- Teams ---------- */
   function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
   function shuffle(arr,seed){var a=arr.slice(),r=rng(seed);for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
@@ -220,32 +248,77 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     var waiting=solos.length%2?solos[solos.length-1]:null;
     return{teams:fixed.concat(auto),waiting:waiting};
   }
-
-  function roundRobin(keys){
-    var t=keys.slice();if(t.length%2)t.push(null);
-    var n=t.length,out=[];
-    for(var r=0;r<n-1;r++){
-      for(var i=0;i<n/2;i++){var a=t[i],b=t[n-1-i];if(a&&b)out.push([a,b])}
-      t.splice(1,0,t.pop());
-    }
-    return out;
+  /* Teams in Reihenfolge der Setzliste: festgelegt, sobald das Turnier gestartet ist. */
+  function baseTeams(){
+    if(bracket&&Array.isArray(bracket.teams))return bracket.teams;
+    var t=computeTeams().teams;
+    return settings.seed?shuffle(t,settings.seed+7):t;
   }
+
+  /* ---------- K.-o.-Turnier ---------- */
+  function seedOrder(P){var o=[1];while(o.length<P){var m=o.length*2+1,nx=[];o.forEach(function(s){nx.push(s,m-s)});o=nx}return o}
+  function startMin(){var p=settings.start.split(':');return(Number(p[0])||0)*60+(Number(p[1])||0)}
+  function roundName(r,R){if(r===R)return'Finale';if(r===1)return'Vorrunde';if(r===R-1)return'Halbfinale';if(r===R-2)return'Viertelfinale';return'Runde '+r}
+
+  function build(teams){
+    var n=teams.length;if(n<2)return null;
+    var P=1;while(P<n)P*=2;
+    var R=0;for(var q=P;q>1;q/=2)R++;
+    var level=seedOrder(P).map(function(s){return s<=n?{team:teams[s-1]}:{bye:true}});
+    var matches=[],rounds=[],byId={};
+    for(var r=1;r<=R;r++){
+      var next=[],ms=[];
+      for(var j=0;j<level.length;j+=2){
+        var a=level[j],b=level[j+1];
+        if(a.bye||b.bye){next.push(a.bye?b:a);continue}
+        var m={id:'r'+r+'m'+(j/2+1),round:r,a:a,b:b};
+        ms.push(m);matches.push(m);byId[m.id]=m;next.push({from:m.id});
+      }
+      rounds.push({round:r,name:roundName(r,R),half:r===1?settings.half:settings.halfKo,matches:ms});
+      level=next;
+    }
+    var t=startMin(),winners={};
+    matches.forEach(function(m,i){
+      m.no=i+1;
+      m.ta=m.a.team||winners[m.a.from]||null;
+      m.tb=m.b.team||winners[m.b.from]||null;
+      m.half=m.round===1?settings.half:settings.halfKo;
+      m.t0=t;m.t1=t+2*m.half;t=m.t1+settings.pause;
+      var res=results[m.id];
+      if(res&&m.ta&&m.tb&&res.ka===m.ta.key&&res.kb===m.tb.key&&isFinite(res.sa)&&isFinite(res.sb)&&res.sa!==res.sb){
+        m.res=res;m.win=res.sa>res.sb?m.ta:m.tb;winners[m.id]=m.win;
+      }
+    });
+    return{rounds:rounds,matches:matches,byId:byId,end:matches[matches.length-1].t1,R:R,P:P,n:n};
+  }
+
   function fmt(min){min=((min%1440)+1440)%1440;return String(Math.floor(min/60)).padStart(2,'0')+':'+String(min%60).padStart(2,'0')}
   function dur(min){var hh=Math.floor(min/60),mm=min%60;return hh?(hh+' Std'+(mm?' '+mm+' Min':'')):(mm+' Min')}
   function num(v,lo,hi,d){v=Number(v);if(!isFinite(v))return d;return Math.min(hi,Math.max(lo,Math.round(v)))}
   function dateLabel(){var p=settings.date.split('-').map(Number);try{return new Intl.DateTimeFormat('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(p[0],p[1]-1,p[2])))}catch(e){return settings.date}}
-  function capLeft(){if(!settings.max)return Infinity;var p=entries.reduce(function(s,e){return s+(e.type==='team'?2:1)},0);return settings.max-p}
+  function peopleCount(){return entries.reduce(function(s,e){return s+(e.type==='team'?2:1)},0)}
+  function capLeft(){if(!settings.max)return Infinity;return settings.max-peopleCount()}
+  function pauseText(){return settings.pause+' '+(settings.pause===1?'Minute':'Minuten')}
 
   /* ---------- Rendern ---------- */
   function render(){renderStats();renderReg();renderTeams();renderSchedule();renderAdmin()}
 
   function renderStats(){
-    var c=computeTeams(),n=c.teams.length,games=n*(n-1)/2,slot=2*settings.half+settings.pause;
-    var people=entries.reduce(function(s,e){return s+(e.type==='team'?2:1)},0);
-    $('#st-teams').textContent=n;$('#st-people').textContent=settings.max?people+'/'+settings.max:people;$('#st-games').textContent=games;
+    var teams=baseTeams(),T=build(teams),people=peopleCount();
+    $('#st-teams').textContent=teams.length;
+    $('#st-people').textContent=settings.max?people+'/'+settings.max:people;
+    $('#st-games').textContent=T?T.matches.length:0;
+    $('#st-dur').textContent=T?dur(T.end-startMin()):'–';
     $('#hd-date').replaceChildren(h('span',{style:'white-space:nowrap'},dateLabel()),' · ',h('span',{style:'white-space:nowrap'},'ab '+settings.start+' Uhr'));
-    $('#st-dur').textContent=games?dur(games*slot-settings.pause):'–';
-    $('#rules-line').textContent='Gespielt wird auf Zeit: 2 Halbzeiten à '+settings.half+' Minuten, nach der ersten Halbzeit Seitenwechsel. Anmeldung zu zweit oder allein, wer allein kommt, bekommt automatisch einen Partner.';
+    var loc=$('#hd-loc');loc.replaceChildren();
+    if(settings.location||settings.mapsUrl){
+      if(settings.location)loc.append('Ort: '+settings.location);
+      if(settings.location&&settings.mapsUrl)loc.append(' · ');
+      if(settings.mapsUrl)loc.append(h('a',{href:settings.mapsUrl,target:'_blank',rel:'noopener noreferrer'},'Auf Google Maps öffnen'));
+    }else loc.append('Ort: wird noch bekannt gegeben');
+    $('#rules-line').textContent='Gespielt wird im K.-o.-System auf Zeit: In der Vorrunde dauert ein Spiel 2 × '+settings.half+' Minuten'+
+      (settings.halfKo!==settings.half?', ab der zweiten Runde 2 × '+settings.halfKo+' Minuten':'')+
+      '. Danach spielen die Sieger gegeneinander weiter bis zum Finale. Zwischen den Spielen gibt es '+pauseText()+' Pause. Du kannst dich zu zweit oder allein anmelden, wer allein kommt, bekommt automatisch einen Partner.';
   }
 
   function setNote(text,warn){var n=$('#reg-note');if(!text){n.hidden=true;return}n.hidden=false;n.className='note'+(warn?' warn':'');n.textContent=text}
@@ -258,17 +331,16 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     if(!loaded||!identityDone)return;
     if(!uid){setNote('Die Anmeldung konnte nicht gestartet werden. Bitte lade die Seite neu.',true);return}
     if(me){
-      var c=computeTeams(),team=c.teams.find(function(t){return t.uids.indexOf(uid)>=0}),line;
+      var team=baseTeams().find(function(t){return t.uids.indexOf(uid)>=0}),line;
       if(me.type==='team')line='Ihr seid angemeldet: '+me.name+' & '+me.partner+(me.teamName?' („'+me.teamName+'“)':'')+'.';
       else if(team)line='Du bist angemeldet. Dein Team: '+team.players.join(' & ')+'.';
       else line='Du bist angemeldet. Dein Partner wird zugelost, sobald sich eine weitere Person allein anmeldet.';
-      mine.hidden=false;mine.replaceChildren(
-        h('p',{},h('b',{},line)),
-        h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(uid,this)}},'Abmelden')
-      );
+      mine.hidden=false;
+      mine.replaceChildren(h('p',{},h('b',{},line)),bracket?null:h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(uid,this)}},'Abmelden'));
       return;
     }
     if(canWrite===false){setNote('Du kannst dich gerade nicht eintragen. Bitte lade die Seite neu.',true);return}
+    if(bracket){setNote('Das Turnier läuft, die Anmeldung ist beendet.');return}
     if(settings.closed){setNote('Die Anmeldung ist geschlossen.');return}
     var left=capLeft();
     if(left<=0){setNote('Das Turnier ist voll, alle '+settings.max+' Plätze sind vergeben.');return}
@@ -277,17 +349,24 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
   }
 
   function renderTeams(){
-    var list=$('#teams'),c=computeTeams();list.replaceChildren();
+    var list=$('#teams');list.replaceChildren();
     if(loadError){list.append(h('li',{class:'empty'},'Die Teams können gerade nicht geladen werden.'));return}
     if(!loaded){list.append(h('li',{class:'empty'},'Teams werden geladen …'));return}
-    if(!c.teams.length&&!c.waiting){list.append(h('li',{class:'empty'},'Noch keine Anmeldungen. Du kannst das erste Team sein.'));return}
-    c.teams.forEach(function(t){
+    var c=bracket?{teams:baseTeams(),waiting:null}:computeTeams();
+    var teams=bracket?c.teams:baseTeams();
+    if(!teams.length&&!c.waiting){list.append(h('li',{class:'empty'},'Noch keine Anmeldungen. Du kannst das erste Team sein.'));return}
+    var T=build(teams),playsR1={};
+    if(T)T.rounds[0].matches.forEach(function(m){playsR1[m.a.team.key]=1;playsR1[m.b.team.key]=1});
+    teams.forEach(function(t){
       var mineT=uid&&t.uids.indexOf(uid)>=0;
       list.append(h('li',{class:'team'+(mineT?' me':'')},
         h('h3',{},t.name),
         t.name!==t.players.join(' & ')?h('div',{class:'who'},t.players.join(' & ')):null,
-        h('div',{class:'tags'},t.auto?h('span',{class:'tag'},'automatisch zugelost'):h('span',{class:'tag'},'als Team angemeldet'),mineT?h('span',{class:'tag me'},'dein Team'):null),
-        isAdmin?h('div',{class:'admin-row'},t.src.map(function(s){return h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(s.id,this)}},s.label)})):null
+        h('div',{class:'tags'},
+          t.auto?h('span',{class:'tag'},'automatisch zugelost'):h('span',{class:'tag'},'als Team angemeldet'),
+          T&&!playsR1[t.key]?h('span',{class:'tag ball'},'Freilos in der Vorrunde'):null,
+          mineT?h('span',{class:'tag me'},'dein Team'):null),
+        isAdmin&&!bracket&&t.src?h('div',{class:'admin-row'},t.src.map(function(s){return h('button',{class:'btn ghost small',type:'button',onclick:function(){withdraw(s.id,this)}},s.label)})):null
       ));
     });
     if(c.waiting){
@@ -300,30 +379,76 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     }
   }
 
+  function resForm(m,r){
+    var ka=m.id+'a',kb=m.id+'b';
+    function mk(k,val,name){return h('input',{type:'number',min:0,max:99,inputmode:'numeric','data-k':k,'aria-label':'Tore '+name,value:draft[k]!=null?draft[k]:(val==null?'':val)})}
+    var ia=mk(ka,r&&r.sa,m.ta.name),ib=mk(kb,r&&r.sb,m.tb.name);
+    ia.addEventListener('input',function(){draft[ka]=ia.value});
+    ib.addEventListener('input',function(){draft[kb]=ib.value});
+    var msg=h('span',{class:'small',style:'color:var(--ball)',role:'status'});
+    var btn=h('button',{class:'btn small',type:'button'},r?'Ändern':'Ergebnis speichern');
+    btn.addEventListener('click',function(){
+      var sa=parseInt(ia.value,10),sb=parseInt(ib.value,10);
+      if(!(sa>=0&&sa<=99&&sb>=0&&sb<=99)){msg.textContent='Bitte trage beide Torzahlen ein.';return}
+      if(sa===sb){msg.textContent='Ein Unentschieden gibt es im K.-o.-System nicht. Spielt eine Verlängerung und trage das Endergebnis ein.';return}
+      btn.disabled=true;msg.textContent='';
+      db.doc('results/'+m.id).set({sa:sa,sb:sb,ka:m.ta.key,kb:m.tb.key,ts:Date.now()}).then(function(){delete draft[ka];delete draft[kb]},function(){msg.textContent='Das Speichern hat nicht geklappt. Prüfe die Regeln in Firebase.';btn.disabled=false});
+    });
+    var del=r?h('button',{class:'btn ghost small',type:'button',onclick:function(){delete draft[ka];delete draft[kb];db.doc('results/'+m.id).delete().catch(function(){msg.textContent='Das Löschen hat nicht geklappt.'})}},'Löschen'):null;
+    return h('div',{class:'resform'},h('span',{class:'small muted'},'Tore oben : unten'),ia,h('span',{class:'dash'},':'),ib,btn,del,msg);
+  }
+
+  function matchRow(m,T){
+    function line(src,team,sc,cls){
+      var nm=team?h('span',{class:'t'},team.name):h('span',{class:'t ph'},'Sieger Spiel '+T.byId[src.from].no);
+      return h('div',{class:'tl'+cls},nm,sc!=null?h('span',{class:'sc'},sc):null);
+    }
+    var r=m.res;
+    var mineM=uid&&((m.ta&&m.ta.uids.indexOf(uid)>=0)||(m.tb&&m.tb.uids.indexOf(uid)>=0));
+    var vs=h('div',{class:'vs'},
+      line(m.a,m.ta,r?r.sa:null,r?(r.sa>r.sb?' win':' lose'):''),
+      h('span',{class:'sep'},'gegen'),
+      line(m.b,m.tb,r?r.sb:null,r?(r.sb>r.sa?' win':' lose'):''));
+    if(isAdmin&&bracket&&m.ta&&m.tb)vs.append(resForm(m,r));
+    return h('li',{class:'match'+(mineM?' me':'')},
+      h('div',{class:'time'},h('b',{},fmt(m.t0)),h('span',{},'Spiel '+m.no+' · bis '+fmt(m.t1))),vs);
+  }
+
   function renderSchedule(){
-    var box=$('#sched'),intro=$('#sched-intro'),c=computeTeams(),n=c.teams.length;
+    var box=$('#sched'),intro=$('#sched-intro'),champ=$('#champ');
+    var act=document.activeElement,focusK=(act&&act.dataset&&act.dataset.k&&box.contains(act))?act.dataset.k:null;
     box.replaceChildren();
-    var slot=2*settings.half+settings.pause;
-    intro.textContent='Jeder spielt gegen jeden. Ein Spiel dauert '+(2*settings.half)+' Minuten ('+settings.half+' + '+settings.half+'), danach '+settings.pause+' '+(settings.pause===1?'Minute':'Minuten')+' Wechsel bis zum nächsten Anpfiff.'+(settings.closed?'':' Der Plan ist vorläufig, bis die Anmeldung geschlossen ist.');
-    if(n<2){box.append(h('li',{class:'empty',style:'border:0'},'Der Spielplan erscheint, sobald mindestens zwei Teams angemeldet sind.'));return}
-    var byKey={};c.teams.forEach(function(t){byKey[t.key]=t});
-    var ms=roundRobin(c.teams.map(function(t){return t.key})),parts=settings.start.split(':'),start=(Number(parts[0])||0)*60+(Number(parts[1])||0);
-    box.append.apply(box,ms.map(function(m,i){
-      var a=byKey[m[0]],b=byKey[m[1]],t0=start+i*slot;
-      var mineM=uid&&(a.uids.indexOf(uid)>=0||b.uids.indexOf(uid)>=0);
-      return h('li',{class:'match'+(mineM?' me':'')},
-        h('div',{class:'time'},h('b',{},fmt(t0)),h('span',{},'Spiel '+(i+1)+' · bis '+fmt(t0+2*settings.half))),
-        h('div',{class:'vs'},h('span',{class:'t'},a.name),h('span',{class:'sep'},'gegen'),h('span',{class:'t'},b.name))
-      );
-    }));
+    var T=build(baseTeams());
+    var txt='Wer verliert, scheidet aus. Die Sieger spielen gegeneinander weiter bis zum Finale. Ein Spiel in der Vorrunde dauert 2 × '+settings.half+' Minuten'+
+      (settings.halfKo!==settings.half?', ab der zweiten Runde 2 × '+settings.halfKo+' Minuten':'')+
+      ', dazu kommen '+pauseText()+' Pause zwischen den Spielen.';
+    if(T&&T.n<T.P)txt+=' Teams ohne Gegner in der Vorrunde haben ein Freilos und steigen direkt in die zweite Runde ein.';
+    if(!bracket)txt+=' Dieser Plan ist eine Vorschau und ändert sich mit jeder Anmeldung.';
+    intro.textContent=txt;
+    if(!T){champ.hidden=true;box.append(h('li',{class:'empty',style:'border:0'},'Der Spielplan erscheint, sobald mindestens zwei Teams angemeldet sind.'));return}
+    var fin=T.matches[T.matches.length-1];
+    if(fin.win){champ.hidden=false;champ.textContent='Turniersieger: '+fin.win.name}else champ.hidden=true;
+    T.rounds.forEach(function(rd){
+      box.append(h('li',{class:'round'},h('span',{},rd.name),h('span',{},(rd.matches.length===1?'1 Spiel':rd.matches.length+' Spiele')+' · 2 × '+rd.half+' Min')));
+      rd.matches.forEach(function(m){box.append(matchRow(m,T))});
+    });
+    if(focusK){var el=box.querySelector('[data-k="'+focusK+'"]');if(el)el.focus()}
   }
 
   function renderAdmin(){
     $('#admin').hidden=!isAdmin;
     if(!isAdmin)return;
-    var map={'#s-start':settings.start,'#s-half':settings.half,'#s-pause':settings.pause,'#s-date':settings.date,'#s-max':settings.max};
+    var map={'#s-start':settings.start,'#s-half':settings.half,'#s-halfko':settings.halfKo,'#s-pause':settings.pause,'#s-date':settings.date,'#s-max':settings.max,'#s-loc':settings.location,'#s-maps':settings.mapsUrl};
     Object.keys(map).forEach(function(k){var el=$(k);if(document.activeElement!==el)el.value=map[k]});
     $('#s-closed').checked=!!settings.closed;
+    var n=baseTeams().length,w=bracket?null:computeTeams().waiting;
+    $('#tour-text').textContent=bracket
+      ?'Das Turnier läuft. Die Teams und der Spielplan sind festgelegt. Die Ergebnisse trägst du direkt im Spielplan ein, sobald beide Teams eines Spiels feststehen.'
+      :'Das Turnier ist noch nicht gestartet. Mit „Turnier starten“ werden die '+n+' Teams festgelegt und die Anmeldung endet. Danach kannst du Ergebnisse eintragen.'+(w?' '+w.name+' wartet noch auf einen Partner und wird nicht eingeplant.':'');
+    $('#tour-start').hidden=!!bracket;
+    $('#tour-start').disabled=n<2;
+    $('#tour-reset').hidden=!bracket;
+    $('#tour-reset').textContent=confirmReset?'Wirklich zurücksetzen? Alle Ergebnisse gehen verloren.':'Turnier zurücksetzen';
   }
 
   /* ---------- Schreiben ---------- */
@@ -370,15 +495,36 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     db.doc('entries/'+uid).set(data).then(function(){$('#reg-form').reset();setMode(mode)},function(){msg.textContent='Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.'}).then(function(){btn.disabled=false});
   });
 
-  /* ---------- Einstellungen ---------- */
+  /* ---------- Einstellungen und Turnierstart ---------- */
   $('#s-start').addEventListener('change',function(){if(this.value)saveSettings({start:this.value})});
-  $('#s-half').addEventListener('change',function(){saveSettings({half:num(this.value,1,10,2)})});
-  $('#s-pause').addEventListener('change',function(){saveSettings({pause:num(this.value,0,10,1)})});
+  $('#s-half').addEventListener('change',function(){saveSettings({half:num(this.value,1,10,DEFAULTS.half)})});
+  $('#s-halfko').addEventListener('change',function(){saveSettings({halfKo:num(this.value,1,10,DEFAULTS.halfKo)})});
+  $('#s-pause').addEventListener('change',function(){saveSettings({pause:num(this.value,0,10,DEFAULTS.pause)})});
   $('#s-closed').addEventListener('change',function(){saveSettings({closed:this.checked})});
   $('#s-date').addEventListener('change',function(){if(this.value)saveSettings({date:this.value})});
   $('#s-max').addEventListener('change',function(){saveSettings({max:num(this.value,0,500,0)})});
+  $('#s-loc').addEventListener('change',function(){saveSettings({location:clean120(this.value)})});
+  $('#s-maps').addEventListener('change',function(){
+    var v=this.value.trim();
+    if(v&&!/^https:\/\/\S+$/i.test(v)){$('#s-msg').textContent='Der Google-Maps-Link muss mit https:// beginnen.';return}
+    saveSettings({mapsUrl:v.slice(0,500)});
+  });
   $('#s-shuffle').addEventListener('click',function(){saveSettings({seed:1+Math.floor(Math.random()*1e9)})});
   $('#s-order').addEventListener('click',function(){saveSettings({seed:0})});
+
+  $('#tour-start').addEventListener('click',function(){
+    var btn=this,teams=baseTeams();
+    if(!db||teams.length<2)return;
+    var slim=teams.map(function(t){return{key:t.key,name:t.name,players:t.players,uids:t.uids,auto:!!t.auto}});
+    btn.disabled=true;
+    db.doc('settings/bracket').set({teams:slim,startedAt:Date.now()}).then(function(){$('#s-msg').textContent=''},function(){$('#s-msg').textContent='Das Turnier konnte nicht gestartet werden.';btn.disabled=false});
+  });
+  $('#tour-reset').addEventListener('click',function(){
+    if(!db)return;
+    if(!confirmReset){confirmReset=true;renderAdmin();setTimeout(function(){confirmReset=false;renderAdmin()},5000);return}
+    confirmReset=false;
+    Promise.all(Object.keys(results).map(function(id){return db.doc('results/'+id).delete()})).then(function(){return db.doc('settings/bracket').delete()}).catch(function(){$('#s-msg').textContent='Das Zurücksetzen hat nicht geklappt.'});
+  });
 
   /* ---------- Start ---------- */
   render();
@@ -404,8 +550,19 @@ input[type=text],input[type=password],input[type=number],input[type=time],input[
     },function(){clearTimeout(timer);loadError=true;render()});
     db.doc('settings/main').onSnapshot(function(sn){
       var d=sn.exists?sn.data():{};
-      settings={date:typeof d.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:DEFAULTS.date,start:typeof d.start==='string'&&/^\d\d:\d\d$/.test(d.start)?d.start:DEFAULTS.start,half:num(d.half,1,10,DEFAULTS.half),pause:num(d.pause,0,10,DEFAULTS.pause),closed:!!d.closed,seed:num(d.seed,0,2147483647,0),max:num(d.max,0,500,0)};
+      settings={
+        date:typeof d.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.date)?d.date:DEFAULTS.date,
+        start:typeof d.start==='string'&&/^\d\d:\d\d$/.test(d.start)?d.start:DEFAULTS.start,
+        half:num(d.half,1,10,DEFAULTS.half),halfKo:num(d.halfKo,1,10,DEFAULTS.halfKo),pause:num(d.pause,0,10,DEFAULTS.pause),
+        closed:!!d.closed,seed:num(d.seed,0,2147483647,0),max:num(d.max,0,500,0),
+        location:typeof d.location==='string'?d.location.slice(0,120):'',
+        mapsUrl:typeof d.mapsUrl==='string'&&/^https:\/\/\S+$/i.test(d.mapsUrl)?d.mapsUrl.slice(0,500):''
+      };
       render();
+    },function(){});
+    db.doc('settings/bracket').onSnapshot(function(sn){bracket=sn.exists?sn.data():null;render()},function(){});
+    db.collection('results').onSnapshot(function(snap){
+      results={};snap.docs.forEach(function(d){results[d.id]=d.data()});render();
     },function(){});
   }
 
